@@ -33,6 +33,8 @@ cat day01.txt | rhci -i -c 'product
     . lines'
 ```
 
+ran in **747.82ms** with **rhci 1.1.0**
+
 b)
 
 ```haskell
@@ -46,3 +48,5 @@ cat day01.txt | rhci -i -c 'product
     . map (read :: String -> Int) 
     . lines'
 ```
+
+ran in **753.72ms** with **rhci 1.1.0**
