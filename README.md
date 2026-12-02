@@ -59,14 +59,13 @@ a)
 cat day02.txt | rhci -i -c 'sum 
     . map (\x -> if (x <= 0) then (x + 6) else x)
     . uncurry (zipWith (-))
-    . (&&& id) (drop 1)
-    . (0:)
+    . (&&& (0:)) id
     . map (fromJust . (flip elemIndex) "roygbv")
     . head
     . lines'
 ```
 
-ran in **141.93ms** with **rhci 1.1.0**
+ran in **78.04ms** with **rhci 1.1.0**
 
 b)
 
@@ -74,15 +73,12 @@ b)
 cat day02.txt | rhci -i -c 'sum 
     . map (\x -> if (x <= 0) then (x + 6) else x)
     . uncurry (zipWith (-))
-    . (&&& id) (drop 1)
-    . concat
-    . (\(x:xs) -> (map (const 6) x):(reverse xs))
-    . group
-    . (0:)
+    . (&&& (6:)) id
+    . reverse
     . sort
-    . map (fromJust . (flip elemIndex) "roygbv")
+    . map (fromJust . (flip elemIndex) "xoygbvr")
     . head
     . lines'
 ```
 
-ran in **186.59ms** with **rhci 1.1.0**
+ran in **113.31ms** with **rhci 1.1.0**
