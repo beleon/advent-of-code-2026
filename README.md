@@ -50,3 +50,39 @@ cat day01.txt | rhci -i -c 'product
 ```
 
 ran in **753.72ms** with **rhci 1.1.0**
+
+# Day 02
+
+a) 
+
+```haskell
+cat day02.txt | rhci -i -c 'sum 
+    . map (\x -> if (x <= 0) then (x + 6) else x)
+    . uncurry (zipWith (-))
+    . (&&& id) (drop 1)
+    . (0:)
+    . map (fromJust . (flip elemIndex) "roygbv")
+    . head
+    . lines'
+```
+
+ran in **141.93ms** with **rhci 1.1.0**
+
+b)
+
+```haskell
+cat day02.txt | rhci -i -c 'sum 
+    . map (\x -> if (x <= 0) then (x + 6) else x)
+    . uncurry (zipWith (-))
+    . (&&& id) (drop 1)
+    . concat
+    . (\(x:xs) -> (map (const 6) x):(reverse xs))
+    . group
+    . (0:)
+    . sort
+    . map (fromJust . (flip elemIndex) "roygbv")
+    . head
+    . lines'
+```
+
+ran in **186.59ms** with **rhci 1.1.0**
