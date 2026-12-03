@@ -51,7 +51,7 @@ cat day01.txt | rhci -i -c 'product
 
 ran in **753.72ms** with **rhci 1.1.0**
 
-# Day 02
+## Day 02
 
 a) 
 
@@ -82,3 +82,78 @@ cat day02.txt | rhci -i -c 'sum
 ```
 
 ran in **113.31ms** with **rhci 1.1.0**
+
+## Day 03
+
+a)
+
+```haskell
+cat day03.txt | rhci -i -c 'sum
+    . (\((xs,ys),(pl,ps)) ->
+        [ 1 |
+            p <- pl,
+            let x = p `mod` xs,
+            let y = p `div` xs,
+            y+1 /= ys,
+            x+1 /= xs,
+            x2 <- [x+1..xs-1],
+            let y2 = y + x2 - x,
+            y2 < ys,
+            Data.Set.member (x2 + xs * y) ps,
+            Data.Set.member (x2 + xs * y2) ps,
+            Data.Set.member (x + xs * y2) ps
+        ])
+    . second ((&&& Data.Set.fromList) id . catMaybes . concat)
+    . (\((xs, ys), ls) ->
+        ((xs, ys)
+        , zipWith
+            (\l y ->
+                zipWith
+                    (\e x -> if e == \'#\' then Just (x + y * xs) else Nothing)
+                    l
+                    [0..])
+            ls
+            [0..]))
+    . (&&& id) (\x -> (length $ head x, length x))
+    . lines'
+```
+
+ran in **1.09s** with **rhci 1.1.0**
+
+b)
+
+```haskell
+cat day03.txt | rhci -i -c 'sum
+    . (\((xs,ys),(pl,ps)) ->
+        [ 1 | 
+            p <- pl,
+            let x = p `mod` xs,
+            let y = p `div` xs,
+            y+1 /= ys,
+            x+1 /= xs,
+            x2 <- [x+1..xs-1],
+            y2 <- [y..ys-1],
+            let dx = x2 - x,
+            let dy = y2 - y,
+            y2 + dx < ys,
+            x2 - dy - dx >=0,
+            Data.Set.member (x2 + xs * y2) ps,
+            Data.Set.member (x2 - dy + xs * (y2 + dx)) ps,
+            Data.Set.member (x2 - dy - dx + xs * (y2 + dx - dy)) ps
+        ])
+    . second ((&&& Data.Set.fromList) id . catMaybes . concat)
+    . (\((xs, ys), ls) ->
+        ((xs, ys)
+        , zipWith
+            (\l y ->
+                zipWith
+                    (\e x -> if e == \'#\' then Just (x + y * xs) else Nothing)
+                    l
+                    [0..])
+            ls
+            [0..]))
+    . (&&& id) (\x -> (length $ head x, length x))
+    . lines'
+```
+
+ran in **38.46s** with **rhci 1.1.0**
