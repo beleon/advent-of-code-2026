@@ -109,7 +109,7 @@ cat day03.txt | rhci -i -c 'sum
         , zipWith
             (\l y ->
                 zipWith
-                    (\e x -> if e == \'#\' then Just (x + y * xs) else Nothing)
+                    (\e x -> if e == '"'#'"' then Just (x + y * xs) else Nothing)
                     l
                     [0..])
             ls
@@ -147,7 +147,7 @@ cat day03.txt | rhci -i -c 'sum
         , zipWith
             (\l y ->
                 zipWith
-                    (\e x -> if e == \'#\' then Just (x + y * xs) else Nothing)
+                    (\e x -> if e == '"'#'"' then Just (x + y * xs) else Nothing)
                     l
                     [0..])
             ls
@@ -172,13 +172,13 @@ cat day04.txt | rhci -i -c 'sum
             (map
                 (foldM
                     (\l n ->
-                        if n == l || l == \'?\'
+                        if n == l || l == '"'?'"'
                         then Just n
                         else
-                            if n == \'?\'
+                            if n == '"'?'"'
                             then Just l
                             else Nothing)
-                    \'?\'))
+                    '"'?'"'))
         . (\f l -> map (f l) [1..length l])
             (fix
                 (\rec r i ->
@@ -202,13 +202,13 @@ cat day04.txt | rhci -i -c 'length
         (map
             (foldM
                 (\l n ->
-                    if n == l || l == \'?\'
+                    if n == l || l == '"'?'"'
                     then Just n
                     else
-                        if n == \'?\'
+                        if n == '"'?'"'
                         then Just l
                         else Nothing)
-                \'?\'))
+                '"'?'"'))
     . (\f l -> map (f l) [1..length l])
         (fix
             (\rec r i ->
@@ -217,6 +217,7 @@ cat day04.txt | rhci -i -c 'length
                 else zipWith (:) (take i r) (rec (drop i r) i)))
     . concat
     . lines'
+
 ```
 
 ran in **???** with **rhci 1.1.0**: more than 10minutes -> improved performance in **rhci 1.2.0**
