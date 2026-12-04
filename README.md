@@ -157,3 +157,66 @@ cat day03.txt | rhci -i -c 'sum
 ```
 
 ran in **38.46s** with **rhci 1.1.0**
+
+## Day 04
+
+a)
+
+```haskell
+cat day04.txt | rhci -i -c 'sum
+    . map
+        (length
+        . fromJust
+        . find (all isJust)
+        . map
+            (map
+                (foldM
+                    (\l n ->
+                        if n == l || l == \'?\'
+                        then Just n
+                        else
+                            if n == \'?\'
+                            then Just l
+                            else Nothing)
+                    \'?\'))
+        . (\f l -> map (f l) [1..length l])
+            (fix
+                (\rec r i ->
+                    if length r < i
+                    then (take i (map pure r ++ repeat []))
+                    else zipWith (:) (take i r) (rec (drop i r) i))))
+    . lines'
+```
+
+ran in **778.74ms** with **rhci 1.1.0**
+ran in **641.41ms** with **rhci 1.2.0**
+
+b)
+
+```haskell
+cat day04.txt | rhci -i -c 'length
+    . fromJust
+    . find (all isJust)
+    . map
+        (map
+            (foldM
+                (\l n ->
+                    if n == l || l == \'?\'
+                    then Just n
+                    else
+                        if n == \'?\'
+                        then Just l
+                        else Nothing)
+                \'?\'))
+    . (\f l -> map (f l) [1..length l])
+        (fix
+            (\rec r i ->
+                if length r < i
+                then (take i (map pure r ++ repeat []))
+                else zipWith (:) (take i r) (rec (drop i r) i)))
+    . concat
+    . lines'
+```
+
+ran in **???** with **rhci 1.1.0**: more than 10minutes -> improved performance in **rhci 1.2.0**
+ran in **168.36s** with **rhci 1.2.0**
