@@ -189,6 +189,7 @@ cat day04.txt | rhci -i -c 'sum
 ```
 
 ran in **778.74ms** with **rhci 1.1.0**
+
 ran in **641.41ms** with **rhci 1.2.0**
 
 b)
@@ -219,4 +220,5 @@ cat day04.txt | rhci -i -c 'length
 ```
 
 ran in **???** with **rhci 1.1.0**: more than 10minutes -> improved performance in **rhci 1.2.0**
+
 ran in **168.36s** with **rhci 1.2.0**
