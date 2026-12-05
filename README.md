@@ -223,3 +223,88 @@ cat day04.txt | rhci -i -c 'length
 ran in **???** with **rhci 1.1.0**: more than 10minutes -> improved performance in **rhci 1.2.0**
 
 ran in **168.36s** with **rhci 1.2.0**
+
+## Day 05
+
+a)
+
+```haskell
+cat day05.txt | rhci -i -c 'sum
+    . Data.Set.fromList
+    . map (foldl (\o f -> f o) 0)
+    . map (catMaybes . reverse)
+    . (\f l -> concat $ map (f l) $ concat $ map (f l) $ map pure l)
+        (\l (x:xs) -> if isNothing x then [(x:xs)] else map (:(x:xs)) l)
+    . (Nothing:)
+    . map pure
+    . map (\b -> case b of
+        [_, d, _] -> (\i o -> if o == 0 then i else 10 * o + i) (read [d] :: Int)
+        [_, '"'/'"', d, _] -> (\o -> o `div` (read [d] :: Int))
+        [_, '"'*'"', d, _] -> (\o -> o * (read [d] :: Int))
+        [_, '"'b'"', _, _, _, _] -> (\o -> o `div` 10)
+        [_, _, _, _, _] ->
+            foldl (\o n -> o * 10 + n) 0
+            . reverse
+            . fix (\rec r ->
+                if r < 8 then [r] else (r `mod` 8):rec (r `div` 8))
+        [_, fr, _, _, to, _] ->
+            (\fr to ->
+                foldl (\o n -> o * 10 + (if n == fr then to else n)) 0
+                . reverse
+                . fix (\rec r -> if r < 10 then [r] else (r `mod` 10):rec (r `div` 10)))
+                (read [fr] :: Int)
+                (read [to] :: Int))
+    . (fix (\rec r -> case r of
+        []       -> [[]]
+        ('"' '"':rs) -> []:rec rs
+        (r  :rs) -> (\(l:ls) -> (r:l):ls) $ rec rs))
+    . head
+    . lines'
+```
+
+b)
+
+```haskell
+cat day05.txt | rhci -i -c 'sum
+    . (fix
+        (\rec t n fs ->
+            if null n
+            then t
+            else
+                (\(x:xs) ->
+                    (\t2 ->
+                        rec
+                            t2
+                            (Data.Set.difference
+                                (Data.Set.fromList ((map (\f -> f x) fs) ++ xs))
+                                t2)
+                            fs)
+                        (Data.Set.insert x t))
+                    (Data.Set.toList n)))
+        Data.Set.empty
+        (Data.Set.fromList [0])
+    . map (\f -> (\x -> if f x > 9999 then x else f x))
+    . map (\b -> case b of
+        [_, d, _] -> (\i o -> if o == 0 then i else 10 * o + i) (read [d] :: Int)
+        [_, '"'/'"', d, _] -> (\o -> o `div` (read [d] :: Int))
+        [_, '"'*'"', d, _] -> (\o -> o * (read [d] :: Int))
+        [_, '"'b'"', _, _, _, _] -> (\o -> o `div` 10)
+        [_, _, _, _, _] ->
+            foldl (\o n -> o * 10 + n) 0
+            . reverse
+            . fix (\rec r ->
+                if r < 8 then [r] else (r `mod` 8):rec (r `div` 8))
+        [_, fr, _, _, to, _] ->
+            (\fr to ->
+                foldl (\o n -> o * 10 + (if n == fr then to else n)) 0
+                . reverse
+                . fix (\rec r -> if r < 10 then [r] else (r `mod` 10):rec (r `div` 10)))
+                (read [fr] :: Int)
+                (read [to] :: Int))
+    . (fix (\rec r -> case r of
+        []       -> [[]]
+        ('"' '"':rs) -> []:rec rs
+        (r  :rs) -> (\(l:ls) -> (r:l):ls) $ rec rs))
+    . head
+    . lines'
+```
