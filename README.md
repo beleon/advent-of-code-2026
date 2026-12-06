@@ -262,6 +262,10 @@ cat day05.txt | rhci -i -c 'sum
     . lines'
 ```
 
+ran in **503.97ms** with **rhci 1.2.0**
+
+ran in **245.27ms** with **rhci 1.3.0**
+
 b)
 
 ```haskell
@@ -308,3 +312,7 @@ cat day05.txt | rhci -i -c 'sum
     . head
     . lines'
 ```
+
+**oom crash** with **rhci 1.2.0**: a GC bug in rhci 1.2.0 -> fixed in rhci 1.3.0
+
+ran in **9.5m** with **rhci 1.3.0**
