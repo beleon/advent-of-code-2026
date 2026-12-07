@@ -316,3 +316,205 @@ cat day05.txt | rhci -i -c 'sum
 **oom crash** with **rhci 1.2.0**: a GC bug in rhci 1.2.0 -> fixed in rhci 1.3.0
 
 ran in **9.5m** with **rhci 1.3.0**
+
+## Day 06
+
+a)
+
+```haskell
+cat day06.txt | rhci -i -c '(\(m, l, g, g2) -> fst $ (!!(l `div` 2)) $ sortOn snd $ Data.Map.toList g)
+    . (\(m, l, g, g2) ->
+        (fix
+            (\cur (x:xs) g g2 ->
+                (\(g21, g22, ys) ->
+                    if Data.Map.size g21 == l
+                    then (m, l, g21, g22)
+                    else cur ys g21 g22)
+                   ((\mns ->
+                       maybe
+                           (g, g2, xs ++ [x])
+                           (\ns ->
+                               if length ns < 2
+                               then (g, g2, xs ++ [x])
+                               else 
+                                   if length ns == 4
+                                   then (g, g2, xs)
+                                   else ((\(g21, g22) -> (g21, g22, xs)) $ foldl (
+                                       \(g21, g22) n ->
+                                           (\fn ->
+                                               (\(en, posx) ->
+    					       (\dist ->
+                                                       if abs dist == 1
+    					           then
+    					               (if isNothing (Data.Map.lookup (posx + l) g2)
+    					               then (Data.Map.insert en (posx + l + dist) $ Data.Map.insert n (posx + l) g21, Data.Map.insert (posx + l + dist) en $ Data.Map.insert (posx + l) n g22)
+    					               else (Data.Map.insert en (posx - l + dist) $ Data.Map.insert n (posx - l) g21, Data.Map.insert (posx - l + dist) en $ Data.Map.insert (posx - l) n g22))
+    					           else
+    					               (if isNothing (Data.Map.lookup (posx + 1) g2)
+    					               then (Data.Map.insert en (posx + 1 + dist) $ Data.Map.insert n (posx + 1) g21, Data.Map.insert (posx + 1 + dist) en $ Data.Map.insert (posx + 1) n g22)
+    					               else (Data.Map.insert en (posx - 1 + dist) $ Data.Map.insert n (posx - 1) g21, Data.Map.insert (posx - 1 + dist) en $ Data.Map.insert (posx - 1) n g22)))
+    					           ((fromJust $ Data.Map.lookup fn g) - posx))
+    					       (head $ Data.Set.toList (Data.Set.difference (Data.Set.intersection (fromJust $ Data.Map.lookup n m) (fromJust $ Data.Map.lookup fn m)) (Data.Set.singleton x)), fromJust $ Data.Map.lookup x g))
+                                               (fromJust $ find (\nx -> any (\ny -> ny /= x && any (\nz -> nz == n) (fromJust $ Data.Map.lookup ny m)) (fromJust $ Data.Map.lookup nx m)) ns)) (g, g2) (Data.Set.toList $ Data.Set.difference (fromJust $ Data.Map.lookup x m) (Data.Set.fromList ns))))
+                           mns)
+                       ((Data.Map.lookup x g) >>= (\pos -> pure $ catMaybes $ map (\pos2 -> Data.Map.lookup pos2 g2) [pos + 1, pos - 1, pos + l, pos - l])))))
+            (Data.Map.keys m)
+            g
+            g2)
+    . (\(m, (p, (n1:ns))) ->
+        (\l ->
+            (\g ->
+                ( m
+                , l
+                , g
+                , Data.Map.fromList $ map (\(a, b) -> (b,a)) $ Data.Map.toList g
+                ))
+            
+            (Data.Map.fromList
+                [ (p, 0)
+                , (n1, 1)
+                , ( fromJust $ find
+                      (\nx -> any (\ny -> ny /= p && any (\nz -> nz == n1) (fromJust $ Data.Map.lookup ny m)) (fromJust $ Data.Map.lookup nx m))
+                      ns
+                  , l
+                  )
+                ])
+            )
+            (Data.Map.size m))
+    . (&&& (second Data.Set.toList . fromJust . find (\e -> length (snd e) == 4) . Data.Map.toList)) id
+    . foldl
+        (\m (n, ns) ->
+            foldl
+                (\m2 n2 ->
+                    Data.Map.alter (maybe (Just (Data.Set.fromList [n])) (Just . Data.Set.insert n)) n2
+                    $ Data.Map.alter (maybe (Just (Data.Set.fromList [n2])) (Just . Data.Set.insert n2)) n m2)
+                m
+                ns)
+        Data.Map.empty
+    . map (second (map (read :: String -> Int)))
+    . map (first (read :: String -> Int))
+    . map
+        (fix
+            (\rec (x:xs) ->
+            if x == '"'-'"'
+            then
+                ( []
+                , (fix
+                    (\rec2 (y:ys) ->
+                        if null ys
+                        then [[y]]
+                        else
+                            (\(z:zs) ->
+                                if y == '"','"'
+                                then []:z:zs
+                                else (y:z):zs)
+                                (rec2 ys)))
+                    xs
+                )
+            else first (x:) (rec xs)))
+    . lines'
+```
+
+ran in **10.63s** with **rhci 1.3.0**
+
+b)
+
+```haskell
+cat day06.txt | rhci -i -c '(\((x1, y1), (x2026, y2026)) -> (x2026 + 47 - x1, y2026 + 30 - y1))
+    . (\((x1, y1), (x2, y2), (x2026, y2026)) -> if y2 - y1 == 29 then ((x1, y1), (x2026, y2026)) else ((x1, -y1), (x2026, -y2026)))
+    . (\ps@((x1, y1), (x2, y2), (x2026, y2026)) -> if x2 - x1 == -18 then ps else ((-x1, y1), (-x2, y2), (-x2026, y2026)))
+    . (\ps@((x1, y1), (x2, y2), (x2026, y2026)) -> if abs (x2 - x1) == 18 then ps else ((y1, x1), (y2, x2), (y2026, x2026)))
+    . (\(m, l, g, g2) -> (\xm -> (\tc -> (tc $ (+xm) $ fromJust $ Data.Map.lookup 1 g, tc $ (+xm) $ fromJust $ Data.Map.lookup 2 g, tc $ (+xm) $ fromJust $ Data.Map.lookup 2026 g)) (\p -> (p `mod` l, p `div` l))) ((\xm -> if xm > 0 then 0 else abs xm) $ minimum $ map snd $ Data.Map.toList g))
+    . (\(m, l, g, g2) ->
+        (fix
+            (\cur (x:xs) g g2 ->
+                (\(g21, g22, ys) ->
+                    if Data.Map.size g21 == l
+                    then (m, l, g21, g22)
+                    else cur ys g21 g22)
+                   ((\mns ->
+                       maybe
+                           (g, g2, xs ++ [x])
+                           (\ns ->
+                               if length ns < 2
+                               then (g, g2, xs ++ [x])
+                               else 
+                                   if length ns == 4
+                                   then (g, g2, xs)
+                                   else ((\(g21, g22) -> (g21, g22, xs)) $ foldl (
+                                       \(g21, g22) n ->
+                                           (\fn ->
+                                               (\(en, posx) ->
+    					       (\dist ->
+                                                       if abs dist == 1
+    					           then
+    					               (if isNothing (Data.Map.lookup (posx + l) g2)
+    					               then (Data.Map.insert en (posx + l + dist) $ Data.Map.insert n (posx + l) g21, Data.Map.insert (posx + l + dist) en $ Data.Map.insert (posx + l) n g22)
+    					               else (Data.Map.insert en (posx - l + dist) $ Data.Map.insert n (posx - l) g21, Data.Map.insert (posx - l + dist) en $ Data.Map.insert (posx - l) n g22))
+    					           else
+    					               (if isNothing (Data.Map.lookup (posx + 1) g2)
+    					               then (Data.Map.insert en (posx + 1 + dist) $ Data.Map.insert n (posx + 1) g21, Data.Map.insert (posx + 1 + dist) en $ Data.Map.insert (posx + 1) n g22)
+    					               else (Data.Map.insert en (posx - 1 + dist) $ Data.Map.insert n (posx - 1) g21, Data.Map.insert (posx - 1 + dist) en $ Data.Map.insert (posx - 1) n g22)))
+    					           ((fromJust $ Data.Map.lookup fn g) - posx))
+    					       (head $ Data.Set.toList (Data.Set.difference (Data.Set.intersection (fromJust $ Data.Map.lookup n m) (fromJust $ Data.Map.lookup fn m)) (Data.Set.singleton x)), fromJust $ Data.Map.lookup x g))
+                                               (fromJust $ find (\nx -> any (\ny -> ny /= x && any (\nz -> nz == n) (fromJust $ Data.Map.lookup ny m)) (fromJust $ Data.Map.lookup nx m)) ns)) (g, g2) (Data.Set.toList $ Data.Set.difference (fromJust $ Data.Map.lookup x m) (Data.Set.fromList ns))))
+                           mns)
+                       ((Data.Map.lookup x g) >>= (\pos -> pure $ catMaybes $ map (\pos2 -> Data.Map.lookup pos2 g2) [pos + 1, pos - 1, pos + l, pos - l])))))
+            (Data.Map.keys m)
+            g
+            g2)
+    . (\(m, (p, (n1:ns))) ->
+        (\l ->
+            (\g ->
+                ( m
+                , l
+                , g
+                , Data.Map.fromList $ map (\(a, b) -> (b,a)) $ Data.Map.toList g
+                ))
+            
+            (Data.Map.fromList
+                [ (p, 0)
+                , (n1, 1)
+                , ( fromJust $ find
+                      (\nx -> any (\ny -> ny /= p && any (\nz -> nz == n1) (fromJust $ Data.Map.lookup ny m)) (fromJust $ Data.Map.lookup nx m))
+                      ns
+                  , l
+                  )
+                ])
+            )
+            (Data.Map.size m))
+    . (&&& (second Data.Set.toList . fromJust . find (\e -> length (snd e) == 4) . Data.Map.toList)) id
+    . foldl
+        (\m (n, ns) ->
+            foldl
+                (\m2 n2 ->
+                    Data.Map.alter (maybe (Just (Data.Set.fromList [n])) (Just . Data.Set.insert n)) n2
+                    $ Data.Map.alter (maybe (Just (Data.Set.fromList [n2])) (Just . Data.Set.insert n2)) n m2)
+                m
+                ns)
+        Data.Map.empty
+    . map (second (map (read :: String -> Int)))
+    . map (first (read :: String -> Int))
+    . map
+        (fix
+            (\rec (x:xs) ->
+            if x == '"'-'"'
+            then
+                ( []
+                , (fix
+                    (\rec2 (y:ys) ->
+                        if null ys
+                        then [[y]]
+                        else
+                            (\(z:zs) ->
+                                if y == '"','"'
+                                then []:z:zs
+                                else (y:z):zs)
+                                (rec2 ys)))
+                    xs
+                )
+            else first (x:) (rec xs)))
+    . lines'
+```
+
+ran in **10.66s** with **rhci 1.3.0**
