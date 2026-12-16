@@ -893,3 +893,328 @@ main = interact (findPassword . parseInput)
 ran in **???** with **rhci 1.3.0**: more than 10 minutes
 
 No improvement to rhci needed here. My solution is suboptimal and the crunch that my solution uses is expected to perform badly on rhci, so there's nothing to do here (except maybe implement a better solution). Ghc compiled binary runs in 163.10s
+
+## Day 09
+
+a)
+
+```haskell
+import Data.Map
+import Data.List
+
+toMap :: Int -> [String] -> Map Int Char
+toMap width = Data.Map.fromList . zip [0..] . concat
+
+fromMap :: Int -> Int -> Map Int Char -> [String]
+fromMap width height board =
+    [
+        [ fromJust $ Data.Map.lookup (x + width * y) board | x <- [0..width - 1] ]
+        | y <- [0..height - 1]
+    ]
+
+calculateBasePieceCost :: Char -> Int
+calculateBasePieceCost '|' = 2
+calculateBasePieceCost '-' = 3
+calculateBasePieceCost 'F' = 5
+calculateBasePieceCost '7' = 7
+calculateBasePieceCost 'L' = 11
+calculateBasePieceCost 'J' = 13
+calculateBasePieceCost _ = 0
+
+calculateCost :: Int -> Int -> Map Int Char -> Int
+calculateCost width height board = Data.List.foldl calculatePlacedPieceCost 0 $ Data.Map.toList board
+    where
+        calculatePlacedPieceCost s (index, piece) = s + (calculatePositionFactor index) * (calculateBasePieceCost piece)
+        calculatePositionFactor index = 1 + (index `div` width) + (index `mod` width) * 1000
+
+
+leftBlocked :: Maybe Char -> Bool
+leftBlocked c = fmap ((flip elem) "#|7J") c /= Just False
+
+rightBlocked :: Maybe Char -> Bool
+rightBlocked c = fmap ((flip elem) "#|LF") c /= Just False
+
+upBlocked :: Maybe Char -> Bool
+upBlocked c = fmap ((flip elem) "#-LJ") c /= Just False
+
+downBlocked :: Maybe Char -> Bool
+downBlocked c = fmap ((flip elem) "#-F7") c /= Just False
+
+leftConnect :: Maybe Char -> Bool
+leftConnect c = fmap ((flip elem) "-FL") c == Just True
+
+rightConnect :: Maybe Char -> Bool
+rightConnect c = fmap ((flip elem) "-J7") c == Just True
+
+upConnect :: Maybe Char -> Bool
+upConnect c = fmap ((flip elem) "|F7") c == Just True
+
+downConnect :: Maybe Char -> Bool
+downConnect c = fmap ((flip elem) "|LJ") c == Just True
+
+repairPoint :: (Maybe Char, Maybe Char, Maybe Char, Maybe Char) -> Char -> Char
+repairPoint (left, right, up, down) '.' =
+    if lb && rb && not ub && not db then '|' else
+    if lb && ub && not rb && not db then 'F' else
+    if lb && db && not rb && not ub then 'L' else
+    if rb && ub && not lb && not db then '7' else
+    if rb && db && not lb && not ub then 'J' else
+    if ub && db && not lb && not rb then '-' else
+    if uc && (dc || (lb && rb)) then '|' else
+    if dc && lb && rb then '|' else
+    if uc && (lc || (rb && db)) then 'J' else
+    if lc && rb && db then 'J' else
+    if uc && (rc || (lb && db)) then 'L' else
+    if rc && lb && db then 'L' else
+    if lc && (rc || (ub && db)) then '-' else
+    if rc && ub && db then '-' else
+    if lc && (dc || (ub && rb)) then '7' else
+    if dc && ub && rb then '7' else
+    if rc && (dc || (ub && lb)) then 'F' else
+    if dc && ub && lb then 'F' else
+    '.'
+    where
+        lb = leftBlocked left
+        rb = rightBlocked right
+        ub = upBlocked up
+        db = downBlocked down
+        lc = leftConnect left
+        rc = rightConnect right
+        uc = upConnect up
+        dc = downConnect down
+repairPoint _ x = x
+
+repair :: Int -> Int -> Map Int Char -> Map Int Char
+repair width height board =
+    if board == board''
+    then board
+    else repair width height board''
+    where
+        board'' = Data.List.foldl updateFn board [0..(width * height) - 1]
+        updateFn :: Map Int Char -> Int -> Map Int Char
+        updateFn board' index =
+            Data.Map.update
+                (pure . repairPoint (neighbors index board'))
+                index
+                board'
+        neighbors index board' =
+            ( if index `mod` width == 0
+              then Nothing
+              else Data.Map.lookup (index - 1) board'
+            , if index `mod` width == width - 1
+              then Nothing
+              else Data.Map.lookup (index + 1) board'
+            , if index `div` width == 0
+              then Nothing
+              else Data.Map.lookup (index - width) board'
+            , if index `div` width == height - 1
+              then Nothing
+              else Data.Map.lookup (index + width) board'
+            )
+
+solve :: String -> String
+solve input = show $ calculateCost width height $ repair width height $ toMap width rows
+    where
+        rows = lines input
+        width = length $ head rows
+        height = length rows
+        
+
+main :: IO ()
+main = interact solve
+```
+
+needed slight more than 4G RAM so I used `--max-memory 8G`.
+
+ran in **33.52s** with **rhci 1.3.0**
+
+b)
+
+```haskell
+import Data.Map
+import Data.Set
+import Data.List
+import Data.Maybe
+import Control.Arrow
+
+toMap :: Int -> [String] -> Map Int Char
+toMap width = Data.Map.fromList . zip [0..] . concat
+
+fromMap :: Int -> Int -> Map Int Char -> [String]
+fromMap width height board =
+    [
+        [ fromJust $ Data.Map.lookup (x + width * y) board | x <- [0..width - 1] ]
+        | y <- [0..height - 1]
+    ]
+
+calculateBasePieceCost :: Char -> Int
+calculateBasePieceCost '|' = 2
+calculateBasePieceCost '-' = 3
+calculateBasePieceCost 'F' = 5
+calculateBasePieceCost '7' = 7
+calculateBasePieceCost 'L' = 11
+calculateBasePieceCost 'J' = 13
+calculateBasePieceCost _ = 0
+
+calculateCost :: Int -> Int -> Map Int Char -> Int
+calculateCost width height board = Data.List.foldl calculatePlacedPieceCost 0 $ Data.Map.toList board
+    where
+        calculatePlacedPieceCost s (index, piece) = s + (calculatePositionFactor index) * (calculateBasePieceCost piece)
+        calculatePositionFactor index = 1 + (index `div` width) + (index `mod` width) * 1000
+
+
+leftBlocked :: Maybe Char -> Bool
+leftBlocked c = fmap ((flip elem) "#|7J") c /= Just False
+
+rightBlocked :: Maybe Char -> Bool
+rightBlocked c = fmap ((flip elem) "#|LF") c /= Just False
+
+upBlocked :: Maybe Char -> Bool
+upBlocked c = fmap ((flip elem) "#-LJ") c /= Just False
+
+downBlocked :: Maybe Char -> Bool
+downBlocked c = fmap ((flip elem) "#-F7") c /= Just False
+
+leftConnect :: Maybe Char -> Bool
+leftConnect c = fmap ((flip elem) "-FL") c == Just True
+
+rightConnect :: Maybe Char -> Bool
+rightConnect c = fmap ((flip elem) "-J7") c == Just True
+
+upConnect :: Maybe Char -> Bool
+upConnect c = fmap ((flip elem) "|F7") c == Just True
+
+downConnect :: Maybe Char -> Bool
+downConnect c = fmap ((flip elem) "|LJ") c == Just True
+
+possiblePieces :: (Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool) -> String
+possiblePieces (lb, rb, ub, db, lc, rc, uc, dc) = exMinus ++ exPipe ++ exL ++ exJ ++ ex7 ++ exF
+    where
+        exMinus = if rb || lb || uc || dc then "" else "-"
+        exPipe = if ub || db || lc || rc then "" else "|"
+        exL = if ub || rb || lc || dc then "" else "L"
+        exJ = if ub || lb || rc || dc then "" else "J"
+        ex7 = if lb || db || rc || uc then "" else "7"
+        exF = if rb || db || lc || uc then "" else "F"
+
+repairPoint :: (Maybe Char, Maybe Char, Maybe Char, Maybe Char) -> Char -> Char
+repairPoint (left, right, up, down) '.' =
+    if lb && rb && not ub && not db then '|' else
+    if lb && ub && not rb && not db then 'F' else
+    if lb && db && not rb && not ub then 'L' else
+    if rb && ub && not lb && not db then '7' else
+    if rb && db && not lb && not ub then 'J' else
+    if ub && db && not lb && not rb then '-' else
+    if uc && (dc || (lb && rb)) then '|' else
+    if dc && lb && rb then '|' else
+    if uc && (lc || (rb && db)) then 'J' else
+    if lc && rb && db then 'J' else
+    if uc && (rc || (lb && db)) then 'L' else
+    if rc && lb && db then 'L' else
+    if lc && (rc || (ub && db)) then '-' else
+    if rc && ub && db then '-' else
+    if lc && (dc || (ub && rb)) then '7' else
+    if dc && ub && rb then '7' else
+    if rc && (dc || (ub && lb)) then 'F' else
+    if dc && ub && lb then 'F' else
+    '.'
+    where
+        lb = leftBlocked left
+        rb = rightBlocked right
+        ub = upBlocked up
+        db = downBlocked down
+        lc = leftConnect left
+        rc = rightConnect right
+        uc = upConnect up
+        dc = downConnect down
+repairPoint _ x = x
+
+neighborInfo :: (Maybe Char, Maybe Char, Maybe Char, Maybe Char) -> (Bool, Bool, Bool, Bool, Bool, Bool, Bool, Bool)
+neighborInfo (left, right, up, down) = (leftBlocked left, rightBlocked right, upBlocked up, downBlocked down, leftConnect left, rightConnect right, upConnect up, downConnect down)
+
+isClosed' :: Set Int -> (Int, Char) -> Int -> Int -> Int -> Map Int Char -> (Set Int, Bool)
+isClosed' visited current@(index, piece) previous width height board = if piece == '.' then (visited, False) else if Data.Set.member index visited then (visited, True) else isClosed' nextVisited nextCurrent index width height board
+    where
+        nextVisited = Data.Set.insert index visited
+        expandIndex index = (index, fromJust $ Data.Map.lookup index board)
+        nextCurrent = case piece of
+            '|' -> if previous == index - width then expandIndex (index + width) else expandIndex (index - width)
+            '-' -> if previous == index - 1 then expandIndex (index + 1) else expandIndex (index - 1)
+            'F' -> if previous == index + 1 then expandIndex (index + width) else expandIndex (index + 1)
+            'L' -> if previous == index + 1 then expandIndex (index - width) else expandIndex (index + 1)
+            'J' -> if previous == index - 1 then expandIndex (index - width) else expandIndex (index - 1)
+            '7' -> if previous == index - 1 then expandIndex (index + width) else expandIndex (index - 1)
+
+isClosed :: Int -> Int -> Int -> Char -> Map Int Char -> (Set Int, Bool)
+isClosed width height index piece board = isClosed' (Data.Set.singleton index) (nextIndex, nextPiece) index width height board
+    where
+        nextPiece = fromJust $ Data.Map.lookup nextIndex board
+        nextIndex = case piece of
+            '|' -> index + width
+            '-' -> index + 1
+            'F' -> index + 1
+            'L' -> index + 1
+            'J' -> index - 1
+            '7' -> index - 1
+
+isClosedFull :: Int -> Int -> Int -> Map Int Char -> Bool
+isClosedFull width height fullSize board = closed && (Data.Set.size loopElements) == fullSize
+    where
+        (loopElements, closed) = isClosed' (Data.Set.singleton firstF) (firstF + 1, fromJust $ Data.Map.lookup (firstF + 1) board) firstF width height board
+        firstF = fst $ fromJust $ find (\(_, piece) -> piece == 'F') $ Data.Map.toList board
+
+
+repair :: Int -> Int -> Int -> Map Int Char -> Maybe (Map Int Char)
+repair width height fullSize board =
+    if introducedSmallLoop
+    then Nothing
+    else
+        if board == board''
+        then dsfBoard
+        else repair width height fullSize board''
+    where
+        dsfBoard =
+            maybe
+                (if isClosedFull width height fullSize board then Just board else Nothing)
+                (\(index, _) -> Data.Maybe.listToMaybe $ Data.Maybe.catMaybes $ Data.List.map (\piece -> let board' = Data.Map.insert index piece board in if snd $ isClosed width height index piece board' then Nothing else repair width height fullSize board') $ possiblePieces $ neighborInfo $ neighbors index board)
+                firstDot
+        firstDot = find ((== '.') . snd) $ Data.Map.toList board
+        repairedPoints = Data.List.filter ((/= '.') . snd) $ Data.List.foldl updateFn [] [0..(width * height) - 1]
+        board'' = Data.List.foldl (\board' (index, piece) -> Data.Map.insert index piece board') board repairedPoints
+        updateFn :: [(Int, Char)] -> Int -> [(Int, Char)]
+        updateFn l index = let piece = fromJust $ Data.Map.lookup index board in if piece == '.' then (index, repairPoint (neighbors index board) piece):l else l
+
+        introducedSmallLoop = checkForSmallLoops repairedPoints
+        checkForSmallLoops points = case points of
+            [] -> False
+            ((index, piece):xs) -> let (used, closed) = isClosed width height index piece board'' in if closed then Data.Set.size used /= fullSize else checkForSmallLoops $ Data.List.foldl (\l (index, piece) -> if Data.Set.member index used then l else (index, piece):l) [] xs
+        neighbors index board' =
+            ( if index `mod` width == 0
+              then Nothing
+              else Data.Map.lookup (index - 1) board'
+            , if index `mod` width == width - 1
+              then Nothing
+              else Data.Map.lookup (index + 1) board'
+            , if index `div` width == 0
+              then Nothing
+              else Data.Map.lookup (index - width) board'
+            , if index `div` width == height - 1
+              then Nothing
+              else Data.Map.lookup (index + width) board'
+            )
+
+solve :: String -> String
+solve input = show $ calculateCost width height $ fromJust $ uncurry (repair width height) $ (&&& id) (Data.Map.foldl (\s piece -> s + (if piece == '#' then 0 else 1)) 0) $ toMap width rows
+    where
+        rows = lines input
+        width = length $ head rows
+        height = length rows
+        
+
+main :: IO ()
+main = interact solve
+```
+
+ran in **???** with **rhci 1.3.0**: more than 10 minutes
+
+Again, not rhci's fault. Ghc compiled binary runs in 51.31s
